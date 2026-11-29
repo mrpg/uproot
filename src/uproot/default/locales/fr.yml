@@ -781,6 +781,9 @@
 ? 'Your version is outdated.'
 : 'Votre version est obsolète.'
 
+? 'How to upgrade'
+: 'Comment mettre à jour'
+
 ? 'any'
 : 'au choix'
 

@@ -781,6 +781,9 @@
 ? 'Your version is outdated.'
 : 'Ihre Version ist veraltet.'
 
+? 'How to upgrade'
+: 'So aktualisieren Sie uproot'
+
 ? 'any'
 : 'beliebig'
 

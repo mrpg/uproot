@@ -512,6 +512,8 @@ function announcements() {
             .replace("#i_am#", uproot.escape(uproot.vars.uproot_version))
             .replace("#recommended#", uproot.escape(data.recommendedVersion));
 
+        safeHTML += `<a class="link-uproot link-underline-opacity-0 ms-1" href="https://uproot.science/upgrade/" target="_blank" title="${_("How to upgrade")}" aria-label="${_("How to upgrade")}"><i class="bi bi-book"></i></a>`;
+
         safeHTML += "</p>";
 
         if (!data.versionIsCurrent) {

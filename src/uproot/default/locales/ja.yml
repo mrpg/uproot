@@ -781,6 +781,9 @@
 ? 'Your version is outdated.'
 : 'バージョンが古くなっています。'
 
+? 'How to upgrade'
+: 'アップグレード方法'
+
 ? 'any'
 : '任意'
 

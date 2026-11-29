@@ -781,6 +781,9 @@
 ? 'Your version is outdated.'
 : 'Your version is outdated.'
 
+? 'How to upgrade'
+: 'How to upgrade'
+
 ? 'any'
 : 'any'
 

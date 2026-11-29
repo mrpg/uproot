@@ -210,7 +210,7 @@ def show_announcements(data: dict[str, Any], current_version: str) -> None:
 
     if not data.get("versionIsCurrent"):
         click.secho(
-            "Your version is outdated.",
+            "Your version is outdated. How to upgrade: https://uproot.science/upgrade/",
             fg="red",
             bold=True,
         )
