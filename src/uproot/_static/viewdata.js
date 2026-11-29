@@ -145,13 +145,14 @@ function showCellDetails(field, metadata) {
 function detectColumnType(field, data) {
     for (const playerData of Object.values(data)) {
         const payload = playerData[field];
-        if (payload && payload.length === 5) {
+        if (payload && payload.length === 5 && !payload[PAYLOAD.UNAVAILABLE]) {
+            // Python and NumPy type names, e.g. "int", "float64", "Decimal", "bool_"
             const type = payload[PAYLOAD.TYPE].toLowerCase();
 
-            if (type.includes("int") || type.includes("float") || type.includes("decimal")) {
+            if (/^(?:u?int\d*|float\d*|decimal)$/.test(type)) {
                 return "number";
             }
-            if (type.includes("bool")) {
+            if (/^bool_?$/.test(type)) {
                 return "boolean";
             }
         }
@@ -183,7 +184,7 @@ function createColumns(data) {
         field: "player",
         frozen: true,
         width: getColumnWidth("player"),
-        headerFilter: "input"
+        ...headerFilterColumn(),
     }];
 
     // Get all unique fields from data
@@ -207,7 +208,7 @@ function createColumns(data) {
             field: field,
             frozen: index < 2,
             width: getColumnWidth(field),
-            headerFilter: "input",
+            ...headerFilterColumn(detectedType === "number"),
             sorter: detectedType,
             formatter: createCellFormatter(field),
             cellClick: createCellClickHandler(field)
@@ -274,8 +275,8 @@ function transformDataForTabulator(rawData) {
 
             const field = transformField(originalField);
 
-            // Store the display value
-            row[field] = payload[PAYLOAD.VALUE];
+            // Store the display value; unset values are missing for filters and sorting
+            row[field] = payload[PAYLOAD.UNAVAILABLE] ? undefined : payload[PAYLOAD.VALUE];
 
             // Store metadata for tooltips and modals
             row[field + "_meta"] = {
@@ -328,6 +329,7 @@ function createTable(containerId, columns = createColumns({}), data = []) {
     });
 
     viewdataState.table.on("tableBuilt", function() {
+        allowHeaderFilterKeys(tableEl);
         if (!viewdataState.defaultSortApplied && data.length > 0 && columns.some(col => col.field === "id")) {
             viewdataState.table.setSort("id", "asc");
             viewdataState.defaultSortApplied = true;
@@ -574,12 +576,16 @@ async function updateData() {
             // Initial load: build the table, replacing the loading state
             createTable(viewdataState.currentContainer, columns, transformedData);
         } else {
-            // Update columns if they've changed
-            const currentColumnFields = viewdataState.table.getColumnDefinitions().map(col => col.field);
+            // Update columns if their fields or types have changed
+            const columnSignature = cols => JSON.stringify(cols.map(col => [col.field, col.sorter]));
             const newColumnFields = columns.map(col => col.field);
 
-            if (JSON.stringify(currentColumnFields) !== JSON.stringify(newColumnFields)) {
+            if (columnSignature(viewdataState.table.getColumnDefinitions()) !== columnSignature(columns)) {
+                const headerFilters = viewdataState.table.getHeaderFilters();
                 viewdataState.table.setColumns(columns);
+                for (const { field, value } of headerFilters) {
+                    if (newColumnFields.includes(field)) viewdataState.table.setHeaderFilterValue(field, value);
+                }
             }
 
             viewdataState.table.setData(transformedData);

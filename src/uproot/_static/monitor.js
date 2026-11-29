@@ -119,6 +119,7 @@ function reshapeAndUpdateExtraData(data) {
 function createTable(containerId) {
     monitorState.currentContainer = containerId;
     monitorState.tableReady = false;
+    const headerFilters = monitorState.table?.getHeaderFilters() || [];
 
     if (monitorState.table) {
         monitorState.table.destroy();
@@ -139,6 +140,7 @@ function createTable(containerId) {
     monitorState.table = new Tabulator("#data-table", {
         columns: columns,
         data: transformMonitorDataForTabulator(initialData),
+        initialHeaderFilter: headerFilters.filter(filter => columns.some(column => column.field === filter.field)),
         height: "100%",
         layout: "fitColumns",
         placeholder: _("No players available"),
@@ -155,6 +157,7 @@ function createTable(containerId) {
 
     const builtTable = monitorState.table;
     monitorState.table.on("tableBuilt", function() {
+        allowHeaderFilterKeys(tableEl);
         if (initialData && Object.keys(initialData).length > 0) {
             builtTable.setSort("id", "asc");
         }
@@ -210,7 +213,7 @@ function createMonitorColumns(data) {
         const column = {
             title: field,
             field: field,
-            headerFilter: "input",
+            ...headerFilterColumn(["id", "round", "member_id"].includes(field)),
         };
 
         // Add special formatters for specific fields
@@ -230,6 +233,7 @@ function createMonitorColumns(data) {
         } else if (field === "progress") {
             column.formatter = formatProgressCell;
             column.sorter = compareProgress;
+            Object.assign(column, headerFilterColumn(true, value => String(value).split("/")[0]));
         } else if (field === "lastSeen") {
             column.formatter = formatLastSeenCell;
         } else if (field === "dropout") {
@@ -238,6 +242,7 @@ function createMonitorColumns(data) {
             column.width = 120;
             column.sorter = "boolean";
             column.headerFilter = "tickCross";
+            column.headerFilterFunc = "=";
             column.headerFilterParams = { tristate: true };
             column.headerFilterEmptyCheck = (value) => value === null;
         }

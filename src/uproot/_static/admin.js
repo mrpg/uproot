@@ -95,6 +95,88 @@ function createBadge(text, className) {
 }
 
 // ============================================================================
+// Tabulator Header Filters
+// ============================================================================
+
+/**
+ * Column options for a header filter with one optional operator prefix.
+ * Contains searches use literal text; equality and ordering use numbers only
+ * in numeric columns. `number` maps a cell value to its numeric part.
+ * Documented at https://uproot.science/running/admin/#player-monitor
+ */
+function headerFilterColumn(numeric = false, number = value => value) {
+    return {
+        headerFilter: "input",
+        headerFilterFunc: headerFilter,
+        headerFilterFuncParams: { numeric, number },
+    };
+}
+
+function headerFilter(headerValue, rowValue, rowData, { numeric, number }) {
+    const input = String(headerValue ?? "");
+    const operator = input.match(/^(?:!=|[<>]=?|[=!])/)?.[0] || "";
+    const operand = input.slice(operator.length);
+    if (!operand) return true;
+
+    const text = String(rowValue ?? "").toLowerCase();
+    const query = operand.toLowerCase();
+
+    switch (operator) {
+        case "": return text.includes(query);
+        case "!": return !text.includes(query);
+        case "=":
+            if (!numeric) return text === query;
+            break;
+        case "!=":
+            if (!numeric) return text !== query;
+            break;
+    }
+
+    if (!numeric) return true;
+
+    const target = filterNumber(operand);
+    // Ignore unfinished or invalid comparisons while the user is typing.
+    if (Number.isNaN(target)) return true;
+
+    const value = filterNumber(rowValue == null ? rowValue : number(rowValue));
+    if (Number.isNaN(value)) return operator === "!=";
+
+    switch (operator) {
+        case "=": return value === target;
+        case "!=": return value !== target;
+        case ">": return value > target;
+        case ">=": return value >= target;
+        case "<": return value < target;
+        case "<=": return value <= target;
+    }
+}
+
+/**
+ * Parses decimal notation, including Python's "inf" and Decimal's "Infinity".
+ */
+function filterNumber(value) {
+    if (typeof value === "number") return value;
+    if (typeof value !== "string") return NaN;
+    const text = value.trim();
+    const sign = text.startsWith("-") ? -1 : 1;
+    if (/^[+-]?inf(?:inity)?$/i.test(text)) return sign * Infinity;
+    return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text) ? Number(text) : NaN;
+}
+
+/**
+ * Header editors need literal punctuation, even when Tabulator maps it to a
+ * table navigation shortcut (for example, "!" to Page Up).
+ */
+function allowHeaderFilterKeys(tableEl) {
+    const header = tableEl.querySelector(".tabulator-header");
+    for (const eventType of ["keydown", "keyup"]) {
+        header.addEventListener(eventType, event => {
+            if (event.target.closest(".tabulator-header-filter")) event.stopPropagation();
+        });
+    }
+}
+
+// ============================================================================
 // URL Helpers
 // ============================================================================
 
