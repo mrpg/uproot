@@ -8,6 +8,7 @@
 - Tools like `ruff` and `black` must NOT be run in read-only mode. Allow them to directly fix files.
 - Do not preserve or introduce backwards compatibility unless specifically instructed to do so. Work with RECKLESS abandon. Correctness, cleanliness, and the use of best practices are key.
 - Prefer deleting code (on net) if at all possible, excluding tests/.
+- Cap runtime dependencies, including optional runtime extras, below the next major release of the tested version. Review compatibility before raising a cap; preserve existing exact pins.
 - As of 2026-11-12, `uproot-proofs` (github.com/mrpg/uproot-proofs) tracks these behaviors using targeted formalizations in Lean:
   - Room lifecycle (`UprootProofs/Rooms.lean`): creation, settings, opening/closing, deletion, defaults and restarts; readiness signals; loaded configs; valid, mutually consistent room/session associations and at most one room per session.
   - Room admission (`UprootProofs/Labels.lean` and `Rooms.lean`): readiness and label checks, non-empty required labels, whitelists, label uniqueness, capacity bounds including zero, free join, reentry and free-slot selection/reuse.
