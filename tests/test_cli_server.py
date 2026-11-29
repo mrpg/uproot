@@ -47,6 +47,8 @@ import os
 import threading
 from pathlib import Path
 
+from fastapi import Request
+
 upd.UPSTREAM = False
 upd.API_KEYS.add("server-test")
 upd.H2CORN_KWARGS["access_log"] = False
@@ -75,6 +77,11 @@ async def server_state():
         "port": upd.PORT,
         "unsafe": upd.UNSAFE,
     }
+
+
+@uproot_server.get("/proxy-state/")
+async def proxy_state(request: Request):
+    return {"client": request.client.host, "scheme": request.url.scheme}
 """,
         encoding="utf-8",
     )
@@ -100,6 +107,7 @@ async def server_state():
                 **os.environ,
                 "UPROOT_DATABASE": "sqlite3",
                 "UPROOT_SQLITE3": str(tmp_path / "data.sqlite3"),
+                "H2CORN_TRUSTED_PEERS": "127.0.0.1",
             },
             stdout=log,
             stderr=log,
@@ -226,6 +234,30 @@ def test_server_transports_and_single_process_lifecycle(running_server):
         )
         assert response.status_code == 200
         assert response.json()["open"] is True
+
+
+def test_server_trusts_configured_proxy(running_server):
+    client = running_server[0]
+    forwarded = {
+        "X-Forwarded-For": "203.0.113.7",
+        "X-Forwarded-Proto": "https",
+    }
+    expected = {"client": "203.0.113.7", "scheme": "https"}
+
+    assert client.get("/proxy-state/", headers=forwarded).json() == expected
+    with httpx2.Client(
+        base_url=client.base_url, http1=False, http2=True, timeout=3, trust_env=False
+    ) as h2client:
+        response = h2client.get("/proxy-state/", headers=forwarded)
+        assert response.http_version == "HTTP/2"
+        assert response.json() == expected
+
+    with client.websocket(
+        "/admin/ws/",
+        headers=forwarded | {"Origin": f"https://127.0.0.1:{client.base_url.port}"},
+    ) as ws:
+        ws.send_json({"endpoint": "hello", "future": 1})
+        assert orjson.loads(ws.receive_bytes(timeout=3))["payload"]["future"] == 1
 
 
 def test_server_on_unix_domain_socket():

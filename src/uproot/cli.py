@@ -102,7 +102,7 @@ def listener_kwargs(host: str, port: int, uds: str | None) -> dict[str, Any]:
 
     # Owner and group may connect. Restrict access further through the
     # permissions of the socket's directory.
-    return {"bind": (f"unix:{uds}",), "uds_permissions": 0o660}
+    return {"bind": (f"unix:{uds}",), "unix_permissions": 0o660}
 
 
 # h2corn settings that uproot controls, with the reason shown to users
@@ -110,7 +110,7 @@ UPROOT_H2CORN_SETTINGS = {
     "bind": "Use --host, --port or --uds instead.",
     "host": "Use --host instead.",
     "port": "Use --port instead.",
-    "uds_permissions": "Use --uds and the permissions of its directory instead.",
+    "unix_permissions": "Use --uds and the permissions of its directory instead.",
     # Live experiment state and database connections must stay in one process
     # with one loop thread.
     "workers": "uproot runs in a single process.",
