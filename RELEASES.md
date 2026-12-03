@@ -4,11 +4,11 @@
 1. Add new version below.
 1. Update `__version_info__` in `src/uproot/__init__.py`.
 1. Update `version` in `pyproject.toml`.
-1. Update `recommendedVersion` in `announcements.json` in [uproot-docs](https://github.com/mrpg/uproot-docs), and add or update the matching version-specific announcement if needed. Deploy docs.
 1. Run `./release.sh vX.Y.Z`. Ensure CI passes.
 1. Upload to PyPI: `uv run twine upload dist/uproot*.whl`.
 1. Create [GitHub release](https://github.com/mrpg/uproot/releases/new) with `uproot*.whl` and signatures attached, if applicable.
     - Verifiers, see [here](SECURITY.md#Signatures).
+1. Update `recommendedVersion` in `announcements.json` in [uproot-docs](https://github.com/mrpg/uproot-docs), and add or update the matching version-specific announcement if needed. Deploy docs.
 
 # Versioning policy
 
@@ -17,8 +17,9 @@
 1. Versions `0.x.y` are development versions.
 1. Version `1.0.0` is the first release recommended for public use.
 
-# Versions
+# Releases
 
+- `0.14.0` (2026-12-03)
 - `0.13.0` (2026-11-23)
 - `0.12.0` (2026-11-12)
 - `0.11.0` (2026-11-02)
