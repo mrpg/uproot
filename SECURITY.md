@@ -14,9 +14,9 @@ Verify these OpenPGP signatures with GnuPG using the key with this fingerprint.
 
 Download the [OpenPGP public key](https://max.pm/1636BA9B.asc).
 
-### `*.botansigh`
+### `*.slhdsa` and `*.botansigh`
 
-Verify these SLH-DSA signatures with [botan-slhdsa-signing](https://github.com/mrpg/botan-slhdsa-signing) using the public key below.
+Verify these SLH-DSA signatures with [slhdsa-cli](https://github.com/mrpg/slhdsa-cli) using the public key below.
 
 ```
 -----BEGIN PUBLIC KEY-----
