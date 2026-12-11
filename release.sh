@@ -32,14 +32,18 @@ git push
 git tag -a "$1" -m "Release $1"
 git push --tags
 
-# Clean and build release artifacts
+# Build release artifacts reproducibly from a clean export of the tag, so that
+# file modes and build leftovers in the working tree cannot leak into the wheel
 
-SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+SOURCE_DATE_EPOCH="$(git log -1 --format=%ct "$1")"
 
-rm -rf ./build/ ./dist/
+rm -rf ./dist/
 export SOURCE_DATE_EPOCH
 umask 022
-uv build --wheel --out-dir dist/
+src="$(mktemp -d)"
+trap 'rm -rf "$src"' EXIT
+git -c tar.umask=0022 archive "$1" | tar -x -C "$src"
+uv build --wheel --out-dir "$PWD/dist/" "$src"
 
 # Verify release artifacts
 uv run twine check dist/uproot*.whl
