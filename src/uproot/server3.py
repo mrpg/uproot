@@ -9,7 +9,7 @@ import asyncio
 from typing import Any, cast
 from urllib.parse import quote
 
-import orjson
+import meteorjson
 from fastapi import (
     APIRouter,
     Form,
@@ -238,7 +238,7 @@ async def ws(
                     u.set_online(pid)
 
                     await websocket.send_bytes(
-                        orjson.dumps(
+                        meteorjson.dumps(
                             {
                                 "kind": "event",
                                 "payload": {
@@ -255,7 +255,7 @@ async def ws(
                     if isinstance(result, dict) and result.get("endpoint") == "hello":
                         # Respond to hello to maintain heartbeat
                         await websocket.send_bytes(
-                            orjson.dumps(
+                            meteorjson.dumps(
                                 {
                                     "kind": "invoke",
                                     "payload": {
@@ -271,7 +271,7 @@ async def ws(
                     # Unlike a binary frame, a text frame is handled synchronously,
                     # so the client sees RoomDeleted before the close.
                     await websocket.send_text(
-                        orjson.dumps(
+                        meteorjson.dumps(
                             {
                                 "kind": "event",
                                 "payload": {

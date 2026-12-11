@@ -19,8 +19,8 @@ from decimal import ROUND_HALF_UP, Decimal, localcontext
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
+import meteorjson
 import mistune
-import orjson
 from jinja2 import (
     BaseLoader,
     ChoiceLoader,
@@ -966,8 +966,8 @@ def type_filter(x: Any) -> str:
 
 
 def tojson_filter(x: Any, indent: int | None = None) -> str:
-    option = orjson.OPT_INDENT_2 if indent else 0
-    json_str = orjson.dumps(x, option=option).decode("utf-8")
+    option = meteorjson.OPT_INDENT_2 if indent else 0
+    json_str = meteorjson.dumps(x, option=option).decode("utf-8")
     # Escape </ to prevent breaking out of <script> tags when used with |safe.
     # The \/ is valid JSON (RFC 8259) and decodes correctly.
     json_str = json_str.replace("</", r"<\/")

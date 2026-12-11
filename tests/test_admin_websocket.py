@@ -1,4 +1,4 @@
-import orjson
+import meteorjson
 import pytest
 from fastapi import FastAPI, WebSocketDisconnect
 from fastapi.testclient import TestClient
@@ -42,14 +42,14 @@ def test_repeated_subscription_replaces_previous(client):
 
         # Messages are handled in order, so both subscriptions are done once this is answered
         websocket.send_json({"endpoint": "hello", "future": 1})
-        assert orjson.loads(websocket.receive_bytes())["payload"]["future"] == 1
+        assert meteorjson.loads(websocket.receive_bytes())["payload"]["future"] == 1
 
         assert len(pulse.subscribers) == 1
 
         websocket.portal.call(pulse.set, {"uname": "someone"})
         websocket.send_json({"endpoint": "hello", "future": 2})
 
-        received = [orjson.loads(websocket.receive_bytes()) for _ in range(2)]
+        received = [meteorjson.loads(websocket.receive_bytes()) for _ in range(2)]
         events = [m for m in received if m["kind"] == "event"]
 
         assert [m["payload"]["event"] for m in events] == ["AdminchatUpdated"]
@@ -86,7 +86,7 @@ def auth_client(monkeypatch):
 def hello(websocket, future) -> dict:
     websocket.send_json({"endpoint": "hello", "future": future})
 
-    return orjson.loads(websocket.receive_bytes())
+    return meteorjson.loads(websocket.receive_bytes())
 
 
 def test_admin_websocket_requires_login(auth_client):
@@ -169,7 +169,9 @@ def test_player_websocket_rejects_admin_skip_after_logout(auth_client):
         websocket.send_json(
             {"endpoint": "skip", "payload": show_page, "future": future}
         )
-        assert orjson.loads(websocket.receive_bytes())["payload"]["future"] == future
+        assert (
+            meteorjson.loads(websocket.receive_bytes())["payload"]["future"] == future
+        )
 
     with client.websocket_connect(
         f"{d.ROOT}/ws/{pid.sname}/{pid.uname}/",

@@ -16,7 +16,7 @@ from time import perf_counter as now
 from typing import Any, cast
 from urllib.parse import quote
 
-import orjson
+import meteorjson
 from fastapi import (
     APIRouter,
     Cookie,
@@ -226,7 +226,7 @@ async def render_session_settings_forms() -> (
 
 def parse_session_settings(settings: str, config: str) -> dict[str, Any]:
     parsed = (
-        orjson.loads(settings)
+        meteorjson.loads(settings)
         if settings.strip()
         else u.CONFIGS_EXTRA.get(config, {}).get("settings", {})
     )
@@ -347,7 +347,7 @@ async def ws(websocket: WebSocket, uauth: str | None = Cookie(None)) -> None:
                     match result:
                         case {"endpoint": "hello", "future": future}:
                             await websocket.send_bytes(
-                                orjson.dumps(
+                                meteorjson.dumps(
                                     {
                                         "kind": "invoke",
                                         "payload": {
@@ -470,7 +470,7 @@ async def ws(websocket: WebSocket, uauth: str | None = Cookie(None)) -> None:
                             )
 
                             await websocket.send_bytes(
-                                orjson.dumps(
+                                meteorjson.dumps(
                                     {
                                         "kind": "invoke",
                                         "payload": {
@@ -498,7 +498,7 @@ async def ws(websocket: WebSocket, uauth: str | None = Cookie(None)) -> None:
                         info = (0, [""], 0)
 
                     await websocket.send_bytes(
-                        orjson.dumps(
+                        meteorjson.dumps(
                             {
                                 "kind": "event",
                                 "payload": {
@@ -515,7 +515,7 @@ async def ws(websocket: WebSocket, uauth: str | None = Cookie(None)) -> None:
                 elif fname == "subscribe_to_fieldchange":
                     if result is not None:
                         await websocket.send_bytes(
-                            orjson.dumps(
+                            meteorjson.dumps(
                                 {
                                     "kind": "event",
                                     "payload": {
@@ -528,7 +528,7 @@ async def ws(websocket: WebSocket, uauth: str | None = Cookie(None)) -> None:
                 elif fname == "subscribe_to_adminchat":
                     if result is not None:
                         await websocket.send_bytes(
-                            orjson.dumps(
+                            meteorjson.dumps(
                                 {
                                     "kind": "event",
                                     "payload": {
@@ -540,7 +540,7 @@ async def ws(websocket: WebSocket, uauth: str | None = Cookie(None)) -> None:
                         )
                 elif fname == "subscribe_to_room":
                     await websocket.send_bytes(
-                        orjson.dumps(
+                        meteorjson.dumps(
                             {
                                 "kind": "event",
                                 "payload": {
@@ -880,7 +880,7 @@ async def new_session_in_room(
     settings_parsed = parse_session_settings(settings, config)
 
     if assignees:
-        assignees_list = orjson.loads(assignees)
+        assignees_list = meteorjson.loads(assignees)
         ensure(
             all(isinstance(ass, str) for ass in assignees_list),
             ValueError,

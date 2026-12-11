@@ -1,4 +1,4 @@
-import orjson
+import meteorjson
 import pytest
 from fastapi import WebSocketDisconnect
 
@@ -22,7 +22,7 @@ class FakeWebSocket:
         return self.messages.pop(0)
 
     async def send_bytes(self, data):
-        self.sent.append(orjson.loads(data))
+        self.sent.append(meteorjson.loads(data))
 
 
 @pytest.mark.parametrize("value", [0, 0.5, -1, 27.5, 1e9, "30", float("nan")])

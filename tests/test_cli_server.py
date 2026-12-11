@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 import httpx2
-import orjson
+import meteorjson
 import pytest
 
 from uproot import examples
@@ -173,7 +173,7 @@ def test_server_transports_and_single_process_lifecycle(running_server):
     assert response.status_code == 201
     response = client.get("/p/ws-test/alice/")
     assert response.status_code == 200
-    page_vars = orjson.loads(re.search(r"uproot.vars = (.*?);", response.text)[1])[
+    page_vars = meteorjson.loads(re.search(r"uproot.vars = (.*?);", response.text)[1])[
         "_uproot_internal"
     ]
     response = client.post(
@@ -195,7 +195,7 @@ def test_server_transports_and_single_process_lifecycle(running_server):
             )
             response_received = event_received = False
             while not (response_received and event_received):
-                message = orjson.loads(ws.receive_bytes(timeout=3))
+                message = meteorjson.loads(ws.receive_bytes(timeout=3))
                 if (
                     message["kind"] == "invoke"
                     and message["payload"]["future"] == future
@@ -218,7 +218,7 @@ def test_server_transports_and_single_process_lifecycle(running_server):
 
     with client.websocket("/admin/ws/", headers={"Origin": origin}) as ws:
         ws.send_json({"endpoint": "hello", "future": 1})
-        assert orjson.loads(ws.receive_bytes(timeout=3))["payload"]["future"] == 1
+        assert meteorjson.loads(ws.receive_bytes(timeout=3))["payload"]["future"] == 1
 
     with httpx2.Client(
         base_url=origin, http1=False, http2=True, timeout=3, trust_env=False
@@ -257,7 +257,7 @@ def test_server_trusts_configured_proxy(running_server):
         headers=forwarded | {"Origin": f"https://127.0.0.1:{client.base_url.port}"},
     ) as ws:
         ws.send_json({"endpoint": "hello", "future": 1})
-        assert orjson.loads(ws.receive_bytes(timeout=3))["payload"]["future"] == 1
+        assert meteorjson.loads(ws.receive_bytes(timeout=3))["payload"]["future"] == 1
 
 
 def test_server_on_unix_domain_socket():
@@ -344,7 +344,7 @@ async def server_state(request: Request):
                         "/admin/ws/", headers={"Origin": "https://study.example"}
                     ) as ws:
                         ws.send_json({"endpoint": "hello", "future": 1})
-                        message = orjson.loads(ws.receive_bytes(timeout=3))
+                        message = meteorjson.loads(ws.receive_bytes(timeout=3))
                         assert message["payload"]["future"] == 1
             finally:
                 if process.poll() is None:

@@ -82,7 +82,7 @@ async def everything_from_session_display(
 
     Returns a tuple of (data dict, last update timestamp).
     """
-    # This function returns something that orjson can handle
+    # This function returns something that meteorjson can handle
 
     sname = str(sname)
     retval: dict[str, dict[str, list[DisplayValue]]] = {}

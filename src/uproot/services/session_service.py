@@ -6,7 +6,7 @@
 from collections.abc import Iterable
 from typing import Any
 
-import orjson
+import meteorjson
 from fastapi import HTTPException, Request
 
 import uproot as u
@@ -187,8 +187,8 @@ async def pipeline_data_from_request(request: Request) -> Any:
         return None
 
     try:
-        return orjson.loads(body)
-    except orjson.JSONDecodeError as exc:
+        return meteorjson.loads(body)
+    except meteorjson.JSONDecodeError as exc:
         raise HTTPException(
             status_code=400, detail="Pipeline data must be valid JSON"
         ) from exc

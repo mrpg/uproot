@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from zipfile import ZipFile
 
-import orjson as json
+import meteorjson as json
 import pytest
 from fastapi import HTTPException, Request
 from sortedcontainers import SortedList
@@ -1177,7 +1177,7 @@ def test_stable_datetime_types_immutable():
 
 def test_stable_encode_decode_iso_format_normative():
     # Test that encoding produces valid ISO format strings
-    from orjson import loads
+    from meteorjson import loads
 
     # Test date ISO format
     test_date = date(2013, 9, 17)

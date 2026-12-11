@@ -18,7 +18,7 @@ import re
 from collections.abc import Callable
 from typing import Annotated
 
-import orjson
+import meteorjson
 import strictyaml
 from jinja2 import BaseLoader, Environment
 
@@ -123,7 +123,9 @@ def json(target: ISO639) -> str:
             if target in translations
         }
 
-        JSON[target] = orjson.dumps(translations, option=orjson.OPT_SORT_KEYS).decode()
+        JSON[target] = meteorjson.dumps(
+            translations, option=meteorjson.OPT_SORT_KEYS
+        ).decode()
 
     return JSON[target]
 

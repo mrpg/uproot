@@ -4,7 +4,7 @@ from collections import defaultdict
 from types import SimpleNamespace
 
 import anyio
-import orjson
+import meteorjson
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -107,7 +107,7 @@ def watched_player(monkeypatch):
 def hello(websocket, future=1):
     websocket.send_json({"endpoint": "hello", "future": future})
 
-    assert orjson.loads(websocket.receive_bytes())["payload"]["future"] == future
+    assert meteorjson.loads(websocket.receive_bytes())["payload"]["future"] == future
 
 
 async def poll_dropouts(app):
@@ -149,7 +149,7 @@ async def test_websocket_cleanup_finishes_live_handler(
             {"type": "websocket.connect"},
             {
                 "type": "websocket.receive",
-                "text": orjson.dumps(
+                "text": meteorjson.dumps(
                     {
                         "endpoint": "invoke",
                         "payload": {"mname": "wait", "args": [], "kwargs": {}},

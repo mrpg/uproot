@@ -21,7 +21,7 @@ from urllib.parse import quote
 from weakref import WeakValueDictionary, ref
 
 import anyio
-import orjson
+import meteorjson
 from fastapi import (
     APIRouter,
     Cookie,
@@ -770,7 +770,7 @@ async def ws(
 
     async def send_websocket_message(payload: dict[str, Any]) -> None:
         async with send_lock:
-            await websocket.send_bytes(orjson.dumps(payload))
+            await websocket.send_bytes(meteorjson.dumps(payload))
 
     async def run_process(result: dict[str, Any]) -> None:
         try:

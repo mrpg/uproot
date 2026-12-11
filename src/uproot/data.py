@@ -9,7 +9,7 @@ from typing import Any, cast
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import appendmuch
-import orjson as json
+import meteorjson as json
 
 import uproot.deployment as d
 from uproot.constraints import ensure
