@@ -48,13 +48,13 @@ wheels = [
 
 [[package]]
 name = "appendmuch"
-version = "0.4.0"
+version = "0.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "msgpack" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ed/99/eb2ae2826d23c3d5ca1b7d606ca8bb4ae49d2036ce8fc17cbbc2b6e4828d/appendmuch-0.4.0-py3-none-any.whl", hash = "sha256:75bf04ef5832aabfdc927e33c059936663a293121211574c2a68631220d16ac7", size = 36161, upload-time = "2026-12-12T05:25:58.235Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/f8/a838e885a0a7a2824bfdcdc13654ac79abd7c60523baf06c0ff8006633b5/appendmuch-0.4.1-py3-none-any.whl", hash = "sha256:ea677c5dabfbab2f68b2006c4c9ce62a2229cfd7e19b11ebb15d899acf48439c", size = 36031, upload-time = "2026-12-12T05:47:31.439Z" },
 ]
 
 [package.optional-dependencies]
@@ -2441,8 +2441,8 @@ pg = [
 [package.metadata]
 requires-dist = [
     { name = "anyio", specifier = ">=4.16.0,<5" },
-    { name = "appendmuch", specifier = "==0.4.0" },
-    { name = "appendmuch", extras = ["pg"], marker = "extra == 'pg'", specifier = "==0.4.0" },
+    { name = "appendmuch", specifier = "==0.4.1" },
+    { name = "appendmuch", extras = ["pg"], marker = "extra == 'pg'", specifier = "==0.4.1" },
     { name = "argon2-cffi", specifier = ">=25.1.0,<26" },
     { name = "argon2-cffi-bindings", marker = "platform_machine == 'x86_64' and sys_platform == 'darwin'", specifier = "<26" },
     { name = "bandit", marker = "extra == 'dev'" },
