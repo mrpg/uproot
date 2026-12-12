@@ -16,7 +16,6 @@ from time import perf_counter as now
 from typing import Any, cast
 from urllib.parse import quote
 
-import meteorjson
 from fastapi import (
     APIRouter,
     Cookie,
@@ -62,6 +61,7 @@ from uproot.pages import BUILTINS
 from uproot.pages import ENV as PENV
 from uproot.pages import static_factory, terms_url, to_filter, tojson_filter
 from uproot.security import require_same_origin_websocket
+from uproot.stable import json_bytes, parse_json
 from uproot.storage import Admin, Session
 from uproot.types import ensure_awaitable
 from uproot.utils import safe_redirect_response
@@ -226,7 +226,7 @@ async def render_session_settings_forms() -> (
 
 def parse_session_settings(settings: str, config: str) -> dict[str, Any]:
     parsed = (
-        meteorjson.loads(settings)
+        parse_json(settings)
         if settings.strip()
         else u.CONFIGS_EXTRA.get(config, {}).get("settings", {})
     )
@@ -347,7 +347,7 @@ async def ws(websocket: WebSocket, uauth: str | None = Cookie(None)) -> None:
                     match result:
                         case {"endpoint": "hello", "future": future}:
                             await websocket.send_bytes(
-                                meteorjson.dumps(
+                                json_bytes(
                                     {
                                         "kind": "invoke",
                                         "payload": {
@@ -470,7 +470,7 @@ async def ws(websocket: WebSocket, uauth: str | None = Cookie(None)) -> None:
                             )
 
                             await websocket.send_bytes(
-                                meteorjson.dumps(
+                                json_bytes(
                                     {
                                         "kind": "invoke",
                                         "payload": {
@@ -498,7 +498,7 @@ async def ws(websocket: WebSocket, uauth: str | None = Cookie(None)) -> None:
                         info = (0, [""], 0)
 
                     await websocket.send_bytes(
-                        meteorjson.dumps(
+                        json_bytes(
                             {
                                 "kind": "event",
                                 "payload": {
@@ -515,7 +515,7 @@ async def ws(websocket: WebSocket, uauth: str | None = Cookie(None)) -> None:
                 elif fname == "subscribe_to_fieldchange":
                     if result is not None:
                         await websocket.send_bytes(
-                            meteorjson.dumps(
+                            json_bytes(
                                 {
                                     "kind": "event",
                                     "payload": {
@@ -528,7 +528,7 @@ async def ws(websocket: WebSocket, uauth: str | None = Cookie(None)) -> None:
                 elif fname == "subscribe_to_adminchat":
                     if result is not None:
                         await websocket.send_bytes(
-                            meteorjson.dumps(
+                            json_bytes(
                                 {
                                     "kind": "event",
                                     "payload": {
@@ -540,7 +540,7 @@ async def ws(websocket: WebSocket, uauth: str | None = Cookie(None)) -> None:
                         )
                 elif fname == "subscribe_to_room":
                     await websocket.send_bytes(
-                        meteorjson.dumps(
+                        json_bytes(
                             {
                                 "kind": "event",
                                 "payload": {
@@ -880,7 +880,7 @@ async def new_session_in_room(
     settings_parsed = parse_session_settings(settings, config)
 
     if assignees:
-        assignees_list = meteorjson.loads(assignees)
+        assignees_list = parse_json(assignees)
         ensure(
             all(isinstance(ass, str) for ass in assignees_list),
             ValueError,

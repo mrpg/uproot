@@ -1,7 +1,7 @@
 import asyncio
+import json
 from types import SimpleNamespace
 
-import meteorjson
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
@@ -203,7 +203,7 @@ def test_waiting_player_is_released_and_admitted_on_reopen():
         f"{d.ROOT}/roomws/lab/?label=waiting1", headers={"origin": "http://testserver"}
     ) as websocket:
         websocket.portal.call(room_ops.set_room_open, "lab", True)
-        message = meteorjson.loads(websocket.receive_text())
+        message = json.loads(websocket.receive_text())
 
     assert message["payload"]["event"] == "RoomStarted"
     assert message["payload"]["detail"]["label"] == "waiting1"
@@ -254,7 +254,7 @@ def test_deletion_notifies_and_closes_waiting_websocket(monkeypatch, during_acce
     ) as websocket:
         if not during_accept:
             websocket.portal.call(room_ops.delete_room, "lab")
-        message = meteorjson.loads(websocket.receive_text())
+        message = json.loads(websocket.receive_text())
         assert message["payload"]["event"] == "RoomDeleted"
         assert message["payload"]["detail"]["label"] == "waiting1"
         with pytest.raises(WebSocketDisconnect):

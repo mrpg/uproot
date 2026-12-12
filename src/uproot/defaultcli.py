@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import Any
 
 import httpx2
-import meteorjson
+
+from uproot.stable import json_text, parse_json
 
 
 def is_uv() -> bool:
@@ -189,8 +190,8 @@ def api_command(
     parsed_data = None
     if data:
         try:
-            parsed_data = meteorjson.loads(data)
-        except meteorjson.JSONDecodeError as e:
+            parsed_data = parse_json(data)
+        except (ValueError, RecursionError) as e:
             print(f"Error: Invalid JSON data: {e}", file=sys.stderr)
             sys.exit(1)
 
@@ -203,7 +204,7 @@ def api_command(
         sys.exit(1)
 
     if isinstance(result, (dict, list)):
-        print(meteorjson.dumps(result, option=meteorjson.OPT_INDENT_2).decode())
+        print(json_text(result, indent=2))
     else:
         print(result)
 

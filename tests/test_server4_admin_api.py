@@ -1,9 +1,9 @@
+import json
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
-import meteorjson
 import pytest
 from fastapi import HTTPException, Request
 from starlette.routing import Match
@@ -547,7 +547,7 @@ async def test_pipeline_routes_pass_data(monkeypatch, handler, method, body, exp
     response = await handler(request, sname, "pipeline_app", "csv")
 
     assert response.status_code == 200
-    assert meteorjson.loads(response.body) == {"session": sname, "data": expected}
+    assert json.loads(response.body) == {"session": sname, "data": expected}
 
 
 async def test_pipeline_filetype_is_checked_before_running(

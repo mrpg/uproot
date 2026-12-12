@@ -21,7 +21,6 @@ from urllib.parse import quote
 from weakref import WeakValueDictionary, ref
 
 import anyio
-import meteorjson
 from fastapi import (
     APIRouter,
     Cookie,
@@ -64,6 +63,7 @@ from uproot.pages import (
     verify_csrf,
 )
 from uproot.security import require_same_origin_websocket
+from uproot.stable import json_bytes
 from uproot.storage import (
     Player,
     Session,
@@ -770,7 +770,7 @@ async def ws(
 
     async def send_websocket_message(payload: dict[str, Any]) -> None:
         async with send_lock:
-            await websocket.send_bytes(meteorjson.dumps(payload))
+            await websocket.send_bytes(json_bytes(payload))
 
     async def run_process(result: dict[str, Any]) -> None:
         try:

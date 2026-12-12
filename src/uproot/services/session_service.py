@@ -6,7 +6,6 @@
 from collections.abc import Iterable
 from typing import Any
 
-import meteorjson
 from fastapi import HTTPException, Request
 
 import uproot as u
@@ -14,6 +13,7 @@ import uproot.core as c
 import uproot.deployment as d
 import uproot.storage as s
 import uproot.types as t
+from uproot.stable import parse_json
 from uproot.types import ensure_awaitable
 
 
@@ -187,8 +187,8 @@ async def pipeline_data_from_request(request: Request) -> Any:
         return None
 
     try:
-        return meteorjson.loads(body)
-    except meteorjson.JSONDecodeError as exc:
+        return parse_json(body)
+    except (ValueError, RecursionError) as exc:
         raise HTTPException(
             status_code=400, detail="Pipeline data must be valid JSON"
         ) from exc

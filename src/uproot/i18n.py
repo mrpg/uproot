@@ -18,8 +18,8 @@ import re
 from collections.abc import Callable
 from typing import Annotated
 
-import meteorjson
 import strictyaml
+from appendmuch.codec import jd
 from jinja2 import BaseLoader, Environment
 
 ISO639 = Annotated[
@@ -123,9 +123,7 @@ def json(target: ISO639) -> str:
             if target in translations
         }
 
-        JSON[target] = meteorjson.dumps(
-            translations, option=meteorjson.OPT_SORT_KEYS
-        ).decode()
+        JSON[target] = jd(translations).decode("utf-8")
 
     return JSON[target]
 

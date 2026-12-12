@@ -19,7 +19,6 @@ from decimal import ROUND_HALF_UP, Decimal, localcontext
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
-import meteorjson
 import mistune
 from jinja2 import (
     BaseLoader,
@@ -46,6 +45,7 @@ import uproot.deployment as d
 import uproot.services.auth as auth_service
 from uproot import i18n
 from uproot.constraints import ensure
+from uproot.stable import json_text
 from uproot.storage import Storage
 from uproot.types import (
     InternalPage,
@@ -966,8 +966,7 @@ def type_filter(x: Any) -> str:
 
 
 def tojson_filter(x: Any, indent: int | None = None) -> str:
-    option = meteorjson.OPT_INDENT_2 if indent else 0
-    json_str = meteorjson.dumps(x, option=option).decode("utf-8")
+    json_str = json_text(x, indent=indent)
     # Escape </ to prevent breaking out of <script> tags when used with |safe.
     # The \/ is valid JSON (RFC 8259) and decodes correctly.
     json_str = json_str.replace("</", r"<\/")

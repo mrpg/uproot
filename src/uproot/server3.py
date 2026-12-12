@@ -9,7 +9,6 @@ import asyncio
 from typing import Any, cast
 from urllib.parse import quote
 
-import meteorjson
 from fastapi import (
     APIRouter,
     Form,
@@ -31,6 +30,7 @@ import uproot.types as t
 from uproot.constraints import ensure, valid_token
 from uproot.pages import path2page, render
 from uproot.security import require_same_origin_websocket
+from uproot.stable import json_bytes, json_text
 from uproot.storage import Admin, Player, Session
 from uproot.utils import safe_redirect_response
 
@@ -238,7 +238,7 @@ async def ws(
                     u.set_online(pid)
 
                     await websocket.send_bytes(
-                        meteorjson.dumps(
+                        json_bytes(
                             {
                                 "kind": "event",
                                 "payload": {
@@ -255,7 +255,7 @@ async def ws(
                     if isinstance(result, dict) and result.get("endpoint") == "hello":
                         # Respond to hello to maintain heartbeat
                         await websocket.send_bytes(
-                            meteorjson.dumps(
+                            json_bytes(
                                 {
                                     "kind": "invoke",
                                     "payload": {
@@ -271,7 +271,7 @@ async def ws(
                     # Unlike a binary frame, a text frame is handled synchronously,
                     # so the client sees RoomDeleted before the close.
                     await websocket.send_text(
-                        meteorjson.dumps(
+                        json_text(
                             {
                                 "kind": "event",
                                 "payload": {
@@ -281,7 +281,7 @@ async def ws(
                                     },
                                 },
                             }
-                        ).decode()
+                        )
                     )
                     if not result:
                         u.set_offline(pid)

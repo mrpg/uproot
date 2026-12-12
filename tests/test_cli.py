@@ -7,6 +7,7 @@ from click.testing import CliRunner
 
 import uproot as u
 import uproot.cli as uproot_cli
+from uproot import defaultcli
 from uproot.services import config_service
 
 
@@ -204,3 +205,18 @@ def test_h2corn_config_rejects_invalid_environment(monkeypatch, env) -> None:
 
     with pytest.raises(click.ClickException, match="Invalid h2corn settings"):
         uproot_cli.h2corn_config("127.0.0.1", 8000, env=env)
+
+
+def test_api_command_json(monkeypatch, capsys):
+    def request(url, version, auth, method, endpoint, data):
+        assert data == {"limit": 2**64 + 1}
+        return 200, {"z": "Zoë", "a": 1}
+
+    monkeypatch.setattr(defaultcli, "api_request", request)
+    defaultcli.api_command("", 1, "", "POST", '{"limit":18446744073709551617}', "test")
+    assert capsys.readouterr().out == '{\n  "z": "Zoë",\n  "a": 1\n}\n'
+
+    with pytest.raises(SystemExit) as error:
+        defaultcli.api_command("", 1, "", "POST", '{"n":Infinity}', "test")
+    assert error.value.code == 1
+    assert "Invalid JSON" in capsys.readouterr().err

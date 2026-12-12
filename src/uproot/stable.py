@@ -1,27 +1,50 @@
 # Copyright Max R. P. Grossmann, Holger Gerhardt, et al., 2025.
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
-"""
-This file provides low-level encoding and decoding facilities. THE FUNCTIONALITY
-EXHIBITED BY THIS FILE MUST REMAIN BACKWARD COMPATIBLE EVEN ACROSS MAJOR VERSIONS.
+"""JSON for presentation and typed storage for uproot values."""
 
-This is now a thin wrapper around appendmuch's Codec, registering uproot-specific types.
-"""
-
+import json
 from typing import Any
 from uuid import UUID
 
 from appendmuch import Codec
-from meteorjson import dumps as jd
-from meteorjson import loads as jl
+from appendmuch.codec import jd, jl, json_value
 
 import uproot.types as t
 
+
+def json_text(value: Any, *, indent: int | None = None) -> str:
+    """Keep the order chosen by the experiment for templates and messages."""
+    return json.dumps(
+        json_value(value),
+        ensure_ascii=False,
+        allow_nan=False,
+        indent=indent,
+        separators=(",", ":") if indent is None else None,
+    )
+
+
+def json_bytes(value: Any, *, indent: int | None = None) -> bytes:
+    return json_text(value, indent=indent).encode("utf-8")
+
+
+def parse_json(data: str | bytes) -> Any:
+    """Read UTF-8 JSON supplied by a user or a client."""
+    raw = data.encode("utf-8") if isinstance(data, str) else data
+    value = jl(raw)
+    # Python accepts unpaired surrogate escapes. Check that the result can
+    # be sent back as UTF-8 when a surrogate escape might be present.
+    if b"\\ud" in raw or b"\\uD" in raw:
+        json_bytes(value)
+    return value
+
+
+# Storage uses jd, which sorts keys for deterministic change detection.
 CODEC = Codec()
 
 
 def is_model_entry(v: Any) -> bool:
-    """Model entries are [uuid_str, entry_dict] — re-parsed through pydantic on read,
+    """Model entries are [UUID, entry_dict] — re-parsed through pydantic on read,
     so non-serializable values (e.g. PlayerIdentifier) inside the dict are intentional.
     """
     return (
@@ -71,7 +94,7 @@ CODEC.register(
     jd,
     lambda r: t.Bunch(t.PlayerIdentifier(**el) for el in jl(r)),
     mutable=True,
-    predicate=lambda d: d and all(isinstance(el, t.PlayerIdentifier) for el in d),
+    predicate=lambda d: bool(d) and all(isinstance(el, t.PlayerIdentifier) for el in d),
 )
 
 

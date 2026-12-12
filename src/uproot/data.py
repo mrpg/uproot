@@ -3,17 +3,17 @@
 
 import csv as pycsv
 import hashlib
+import json
 from collections.abc import AsyncGenerator, Iterable, Iterator, Mapping
 from io import StringIO
 from typing import Any, cast
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import appendmuch
-import meteorjson as json
 
 import uproot.deployment as d
 from uproot.constraints import ensure
-from uproot.stable import encode_raw
+from uproot.stable import encode_raw, json_bytes, json_text
 from uproot.types import Value, sha256
 from uproot.utils.sink import Sink
 
@@ -456,9 +456,7 @@ def briefcase_out(
     with ZipFile(sink, "w", ZIP_DEFLATED, compresslevel=1) as zf:
         blobs = {
             "README.txt": readme.encode("utf-8"),
-            "DATA_DICTIONARY.json": json.dumps(
-                DATA_DICTIONARY, option=json.OPT_INDENT_2
-            ),
+            "DATA_DICTIONARY.json": json_bytes(DATA_DICTIONARY, indent=2),
             **(extras or {}),
         }
 
@@ -502,7 +500,7 @@ def jsonl_line(row: dict[str, Any], *, sort_columns: bool = False) -> str:
     if sort_columns:
         ready = {k: ready[k] for k in sorted(ready, key=column_order)}
 
-    return json.dumps(ready).decode("utf-8") + "\n"
+    return json_text(ready) + "\n"
 
 
 async def jsonl_out(rows: Iterable[dict[str, Any]]) -> AsyncGenerator[str, None]:

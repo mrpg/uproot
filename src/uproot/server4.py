@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, TypeAlias
 
-import meteorjson
+from appendmuch.codec import json_value
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import (
     HTMLResponse,
@@ -340,9 +340,8 @@ def create_room_payload(
 
 def api_value(value: Any) -> Any:
     try:
-        meteorjson.dumps(value)
-        return value
-    except TypeError:
+        return json_value(value)
+    except (TypeError, ValueError, RecursionError):
         return data_ops.pipeline_result_display(value)
 
 

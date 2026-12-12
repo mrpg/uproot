@@ -1,10 +1,13 @@
+import json
+from uuid import UUID
+
 import pytest
 from starlette.requests import Request
 
 import uproot as u
 import uproot.deployment as d
 from uproot import server
-from uproot.pages import path2page, render
+from uproot.pages import path2page, render, tojson_filter
 
 
 @pytest.fixture
@@ -87,6 +90,19 @@ async def test_buddy_sender_reaches_chat_as_json(defaults, name, js):
     html = await render_page("RoomFull.html")
 
     assert f"uproot.chat.buddySender = {js};" in html
+
+
+@pytest.mark.parametrize("indent", [None, 2])
+def test_tojson_preserves_order_and_escapes_script_tags(indent):
+    data = {"z": {"β": "é</script>", "a": UUID(int=1)}, "a": True}
+    text = tojson_filter(data, indent=indent)
+    assert type(text) is str
+    assert "</" not in text and "é" in text
+    assert ("\n  " in text) == bool(indent)
+    result = json.loads(text)
+    assert list(result) == ["z", "a"]
+    assert list(result["z"]) == ["β", "a"]
+    assert result["z"] == {"β": "é</script>", "a": str(UUID(int=1))}
 
 
 def test_shipped_defaults_are_valid():

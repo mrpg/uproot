@@ -67,3 +67,9 @@ def test_translate_block_normalizes_source_but_preserves_translation(monkeypatch
     )
 
     assert rendered == " Hallo\u00a0Welt "
+
+
+def test_translation_json_is_compact_sorted_and_unicode(monkeypatch):
+    monkeypatch.setattr(i18n, "JSON", {})
+    monkeypatch.setattr(i18n, "TERMS", {"z": {"de": "Öl"}, "a": {"de": "Äpfel"}})
+    assert i18n.json("de") == '{"a":"Äpfel","z":"Öl"}'

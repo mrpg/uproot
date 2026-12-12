@@ -1,4 +1,5 @@
 import csv
+import json
 import random
 import threading
 from contextlib import nullcontext
@@ -8,7 +9,6 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from zipfile import ZipFile
 
-import meteorjson as json
 import pytest
 from fastapi import HTTPException, Request
 from sortedcontainers import SortedList
@@ -900,7 +900,10 @@ async def test_everything_from_session_display_filters_by_time_with_sequence_ord
         ("POST", b" \n", None),
         ("POST", b"null", None),
         ("POST", b"false", False),
+        ("POST", rb'"\ud83d\ude03"', "😃"),
+        ("POST", rb'"\\ud800"', r"\ud800"),
         ("POST", b'{"limit":3}', {"limit": 3}),
+        ("POST", b'{"limit":18446744073709551617}', {"limit": 2**64 + 1}),
     ],
 )
 async def test_pipeline_request_data(method, body, expected):
@@ -912,9 +915,21 @@ async def test_pipeline_request_data(method, body, expected):
     assert await session_service.pipeline_data_from_request(request) == expected
 
 
-async def test_pipeline_request_rejects_invalid_json():
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"invalid",
+        b'"\xff"',
+        b"NaN",
+        b"1e999",
+        b"[Infinity]",
+        rb'{"x":"\ud800"}',
+        rb'{"\uDC00":1}',
+    ],
+)
+async def test_pipeline_request_rejects_invalid_json(body):
     async def receive():
-        return {"type": "http.request", "body": b"invalid"}
+        return {"type": "http.request", "body": body}
 
     request = Request({"type": "http", "method": "POST"}, receive)
 
@@ -957,6 +972,25 @@ async def test_run_pipeline_passes_session_and_data(monkeypatch, asynchronous, k
     result = await session_service.run_pipeline("test-session", "study", **kwargs)
 
     assert result == (expected_session, kwargs.get("data"))
+
+
+def test_stable_storage_sorts_keys_and_keeps_vigilance():
+    assert encode({"z": 1, "a": 2}) == encode({"a": 2, "z": 1})
+    with pytest.raises(ValueError, match="round-trip"):
+        encode([("nested", "tuple")])
+
+
+def test_model_entry_converts_identifiers_and_rejects_nonfinite_values():
+    from uuid import UUID
+
+    entry_id = UUID(int=1)
+    entry = [entry_id, {"player": PlayerIdentifier("s", "Zoë")}]
+    assert decode(encode(entry)) == [
+        str(entry_id),
+        {"player": {"sname": "s", "uname": "Zoë"}},
+    ]
+    with pytest.raises(ValueError):
+        encode([entry_id, {"score": float("nan")}])
 
 
 def test_stable_encode_decode_date():
@@ -1177,31 +1211,25 @@ def test_stable_datetime_types_immutable():
 
 def test_stable_encode_decode_iso_format_normative():
     # Test that encoding produces valid ISO format strings
-    from meteorjson import loads
-
     # Test date ISO format
     test_date = date(2013, 9, 17)
     encoded = encode(test_date)
     assert encoded[0] == 10  # Type ID
-    iso_string = (
-        loads(encoded[1:]).decode()
-        if isinstance(loads(encoded[1:]), bytes)
-        else loads(encoded[1:])
-    )
+    iso_string = json.loads(encoded[1:])
     assert iso_string == "2013-09-17"
 
     # Test time ISO format
     test_time = time(14, 30, 45, 123456)
     encoded = encode(test_time)
     assert encoded[0] == 11  # Type ID
-    iso_string = loads(encoded[1:])
+    iso_string = json.loads(encoded[1:])
     assert iso_string == "14:30:45.123456"
 
     # Test datetime ISO format
     test_datetime = datetime(2013, 9, 17, 14, 30, 45, 123456, tzinfo=UTC)
     encoded = encode(test_datetime)
     assert encoded[0] == 12  # Type ID
-    iso_string = loads(encoded[1:])
+    iso_string = json.loads(encoded[1:])
     assert iso_string == "2013-09-17T14:30:45.123456+00:00"
 
     # Test datetime with timezone ISO format
@@ -1212,7 +1240,7 @@ def test_stable_encode_decode_iso_format_normative():
     )
     encoded = encode(test_datetime_tz)
     assert encoded[0] == 12  # Type ID
-    iso_string = loads(encoded[1:])
+    iso_string = json.loads(encoded[1:])
     assert iso_string == "2013-09-17T14:30:45+05:30"
 
 
