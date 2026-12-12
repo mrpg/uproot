@@ -4,6 +4,7 @@ import random
 import threading
 from contextlib import nullcontext
 from datetime import UTC, date, datetime, time
+from decimal import Decimal
 from io import BytesIO, StringIO
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -980,7 +981,8 @@ def test_stable_storage_sorts_keys_and_keeps_vigilance():
         encode([("nested", "tuple")])
 
 
-def test_model_entry_converts_identifiers_and_rejects_nonfinite_values():
+def test_model_entry_converts_identifiers_and_keeps_nonfinite_values():
+    from math import isnan
     from uuid import UUID
 
     entry_id = UUID(int=1)
@@ -989,8 +991,93 @@ def test_model_entry_converts_identifiers_and_rejects_nonfinite_values():
         str(entry_id),
         {"player": {"sname": "s", "uname": "Zoë"}},
     ]
-    with pytest.raises(ValueError):
-        encode([entry_id, {"score": float("nan")}])
+    stored_id, stored = decode(encode([entry_id, {"score": float("nan")}]))
+    assert stored_id == str(entry_id)
+    assert isnan(stored["score"])
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        [1, float("nan"), float("-inf")],
+        (float("nan"),),
+        {"a": [float("nan")], "b": {"c": float("inf")}},
+        complex(float("nan"), float("inf")),
+        Decimal("NaN"),
+        Decimal("-sNaN12"),
+        Decimal("Infinity"),
+    ],
+)
+def test_storage_keeps_nonfinite_values(value):
+    from uproot.stable import same
+
+    restored = decode(encode(value))
+
+    assert type(restored) is type(value)
+    assert same(restored, value)
+    assert encode(restored) == encode(value)
+
+
+@pytest.mark.parametrize(
+    "left, right",
+    [
+        (float("nan"), 1.0),
+        ([float("nan")], (float("nan"),)),
+        ({"a": float("nan")}, {"b": float("nan")}),
+        ([float("nan")], [float("nan"), 1]),
+        (Decimal("NaN"), Decimal("sNaN")),
+        (Decimal("NaN"), Decimal(1)),
+        (complex(float("nan"), 0), complex(float("nan"), 1)),
+    ],
+)
+def test_same_distinguishes_values_other_than_nan(left, right):
+    from uproot.stable import same
+
+    assert not same(left, right)
+    assert not same(right, left)
+
+
+def test_storage_still_rejects_lossy_values_next_to_nan():
+    with pytest.raises(ValueError, match="round-trip"):
+        encode([float("nan"), ("nested", "tuple")])
+
+
+def test_exports_spell_nonfinite_numbers_as_strings():
+    nonfinite = {
+        "nan": float("nan"),
+        "inf": float("inf"),
+        "minf": float("-inf"),
+        "nested": {"x": [float("nan"), 1.5, "NaN and Infinity"]},
+    }
+    row = {"!storage": "player/s/p", **nonfinite}
+
+    assert value2json(nonfinite["nested"]) == '{"x":["NaN",1.5,"NaN and Infinity"]}'
+    assert value2json("NaN and Infinity") == '"NaN and Infinity"'
+    assert json.loads(jsonl_line(row)) == {
+        "!storage": "player/s/p",
+        "nan": "NaN",
+        "inf": "Infinity",
+        "minf": "-Infinity",
+        "nested": {"x": ["NaN", 1.5, "NaN and Infinity"]},
+    }
+
+    parsed = list(csv.DictReader(StringIO(csv_out([row]))))
+    assert parsed == [
+        {
+            "!storage": "player/s/p",
+            "nan": "NaN",
+            "inf": "Infinity",
+            "minf": "-Infinity",
+            "nested": '{"x":["NaN",1.5,"NaN and Infinity"]}',
+        }
+    ]
+    assert [float(parsed[0][k]) for k in ("inf", "minf")] == [
+        float("inf"),
+        float("-inf"),
+    ]
 
 
 def test_stable_encode_decode_date():

@@ -1,6 +1,7 @@
 # Copyright Max R. P. Grossmann, Holger Gerhardt, et al., 2025.
 # SPDX-License-Identifier: LGPL-3.0-or-later
 
+import inspect
 from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
@@ -110,7 +111,24 @@ class DateField(RequiredField, wtforms.fields.DateField):
     pass
 
 
-class NumberField(wtforms.fields.Field):
+class BoundedField(wtforms.fields.Field):
+    """A number field that requires min and max, because without them it
+    accepts infinities.
+    """
+
+    def __new__(cls, *args: Any, **kwargs: Any) -> Any:
+        if "_form" not in kwargs:
+            # WTForms calls __init__ only when it binds the form to a request,
+            # so check the arguments as soon as the field is declared.
+            try:
+                inspect.signature(cls.__init__).bind(None, *args, **kwargs)
+            except TypeError as e:
+                raise TypeError(f"{cls.__name__}: {e}") from None
+
+        return super().__new__(cls, *args, **kwargs)
+
+
+class NumberField(BoundedField):
     def __init__(
         self,
         *,
@@ -120,8 +138,8 @@ class NumberField(wtforms.fields.Field):
         class_addon_end: str = "",
         class_wrapper: str | None = None,
         label: str = "",
-        min: Number | None = None,
-        max: Number | None = None,
+        min: Number,
+        max: Number,
         step: Number | None = None,
         optional: bool = False,
         render_kw: dict[str, Any] | None = None,
@@ -168,7 +186,7 @@ class DecimalField(NumberField, wtforms.fields.DecimalField):
     pass
 
 
-class RangeField(wtforms.fields.Field):
+class RangeField(BoundedField):
     def __init__(
         self,
         *,
@@ -179,8 +197,8 @@ class RangeField(wtforms.fields.Field):
         label_min: str | None = None,
         label_max: str | None = None,
         label_max_min_class_suffix: str = "-custom",
-        min: Number | None = None,
-        max: Number | None = None,
+        min: Number,
+        max: Number,
         step: Number = 1.0,
         optional: bool = False,
         anchoring: bool = True,

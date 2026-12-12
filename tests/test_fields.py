@@ -26,12 +26,17 @@ from uproot.pages import ENV
 def test_shared_field_initializers_preserve_behavior(
     field_type, submitted, expected, widget
 ):
+    bounds = (
+        {"min": 0, "max": 10} if issubclass(field_type, fields.BoundedField) else {}
+    )
+
     class Form(wtforms.Form):
         value = field_type(
             label="Value",
             description="Description",
             class_wrapper="wrapper",
             render_kw={"title": "hint"},
+            **bounds,
         )
 
     form = Form(formdata=FormData({"value": submitted}))
@@ -50,7 +55,7 @@ def test_shared_field_initializers_preserve_behavior(
     assert not Form(formdata=FormData({"value": ""})).validate()
 
     class OptionalForm(wtforms.Form):
-        value = field_type(optional=True)
+        value = field_type(optional=True, **bounds)
 
     assert OptionalForm(formdata=FormData({"value": ""})).validate()
 
@@ -85,7 +90,7 @@ def test_optional_email_field_allows_empty_value():
 
 def test_float_field_stores_float():
     class FloatForm(wtforms.Form):
-        value = FloatField()
+        value = FloatField(min=0.0, max=10.0)
 
     form = FloatForm(formdata=FormData({"value": "3.14"}))
 
@@ -118,7 +123,7 @@ def test_float_field_enforces_range():
 
 def test_float_field_rejects_non_numeric_input():
     class FloatForm(wtforms.Form):
-        value = FloatField()
+        value = FloatField(min=0.0, max=10.0)
 
     form = FloatForm(formdata=FormData({"value": "abc"}))
 
@@ -127,7 +132,7 @@ def test_float_field_rejects_non_numeric_input():
 
 def test_optional_float_field_allows_empty_value():
     class FloatForm(wtforms.Form):
-        value = FloatField(optional=True)
+        value = FloatField(min=0.0, max=10.0, optional=True)
 
     form = FloatForm(formdata=FormData({"value": ""}))
 
@@ -164,6 +169,30 @@ def test_float_range_field_enforces_range():
     form = FloatForm(formdata=FormData({"value": "10.5"}))
 
     assert form.validate() is False
+
+
+@pytest.mark.parametrize(
+    "field_type",
+    [
+        fields.DecimalField,
+        fields.DecimalRangeField,
+        fields.FloatField,
+        fields.FloatRangeField,
+    ],
+)
+@pytest.mark.parametrize("bounds", [{}, {"min": 0}, {"max": 1}])
+def test_number_fields_require_bounds_when_declared(field_type, bounds):
+    with pytest.raises(TypeError, match=f"^{field_type.__name__}: missing"):
+        field_type(label="Value", **bounds)
+
+
+@pytest.mark.parametrize("field_type", [fields.DecimalField, fields.FloatField])
+@pytest.mark.parametrize("submitted", ["inf", "-Infinity", "1e999", "nan"])
+def test_bounded_number_fields_reject_nonfinite_input(field_type, submitted):
+    class Form(wtforms.Form):
+        value = field_type(min=-1e300, max=1e300)
+
+    assert not Form(formdata=FormData({"value": submitted})).validate()
 
 
 class SelectForm(wtforms.Form):

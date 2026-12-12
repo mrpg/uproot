@@ -24,7 +24,14 @@ def value2json(data: Any, unavailable: bool = False) -> str:
     if unavailable:
         return d.UNAVAILABLE_EQUIVALENT
 
-    return encode_raw(data)[1].decode("utf-8")  # This is guaranteed to work
+    raw = encode_raw(data)[1].decode("utf-8")  # This is guaranteed to work
+
+    if "NaN" in raw or "Infinity" in raw:
+        # JSON has no non-finite numbers. These strings are understood by R,
+        # pandas, Python's float() and JavaScript's Number().
+        return json_text(json.loads(raw, parse_constant=str))
+
+    return raw
 
 
 def json2csv(js: str) -> str:
@@ -253,7 +260,9 @@ DATA_DICTIONARY: dict[str, Any] = {
         "names start with '!'. All other columns have other types, which "
         "are not documented here. Types below refer to the JSON "
         "representation (as in JSONL exports); CSV files render booleans as "
-        "TRUE/FALSE, null as the empty cell, and lists/objects as JSON."
+        "TRUE/FALSE, null as the empty cell, and lists/objects as JSON. "
+        "Non-finite numbers, which JSON lacks, are written as the strings "
+        "'NaN', 'Infinity' and '-Infinity'."
     ),
     "columns": {
         "!storage": {

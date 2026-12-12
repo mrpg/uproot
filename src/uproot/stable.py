@@ -4,6 +4,8 @@
 """JSON for presentation and typed storage for uproot values."""
 
 import json
+from decimal import Decimal
+from math import isnan
 from typing import Any
 from uuid import UUID
 
@@ -94,6 +96,36 @@ CODEC.register(
     mutable=True,
     predicate=lambda d: bool(d) and all(isinstance(el, t.PlayerIdentifier) for el in d),
 )
+
+
+def same(left: Any, right: Any) -> bool:
+    """Compare like ==, except that NaN equals NaN.
+
+    Storage keeps non-finite numbers, so the round-trip check must not reject
+    NaN merely because it differs from itself.
+    """
+    if isinstance(left, float) and isinstance(right, float):
+        return left == right or (isnan(left) and isnan(right))
+    if isinstance(left, complex) and isinstance(right, complex):
+        return same(left.real, right.real) and same(left.imag, right.imag)
+    if isinstance(left, Decimal) and isinstance(right, Decimal):
+        # Comparing a signaling NaN raises. Decimals are stored as text.
+        if left.is_nan() or right.is_nan():
+            return str(left) == str(right)
+        return left == right
+    if (isinstance(left, list) and isinstance(right, list)) or (
+        isinstance(left, tuple) and isinstance(right, tuple)
+    ):
+        return len(left) == len(right) and all(map(same, left, right))
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(
+            same(value, right[key]) for key, value in left.items()
+        )
+    return bool(left == right)
+
+
+for type_id in CODEC.decoders:
+    CODEC.equalities.setdefault(type_id, same)
 
 
 def encode(data: Any) -> bytes:
