@@ -30,12 +30,10 @@ def json_bytes(value: Any, *, indent: int | None = None) -> bytes:
 
 def parse_json(data: str | bytes) -> Any:
     """Read UTF-8 JSON supplied by a user or a client."""
-    raw = data.encode("utf-8") if isinstance(data, str) else data
-    value = jl(raw)
-    # Python accepts unpaired surrogate escapes. Check that the result can
-    # be sent back as UTF-8 when a surrogate escape might be present.
-    if b"\\ud" in raw or b"\\uD" in raw:
-        json_bytes(value)
+    value = jl(data.encode("utf-8") if isinstance(data, str) else data)
+    # Python accepts NaN, infinities, float overflow and unpaired surrogate
+    # escapes, none of which can be sent back to a browser.
+    json_bytes(value)
     return value
 
 

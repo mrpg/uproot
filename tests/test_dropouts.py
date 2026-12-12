@@ -122,6 +122,71 @@ async def poll_dropouts(app):
             await task
 
 
+@pytest.mark.parametrize("result", [float("nan"), {"x": [float("inf")]}, {1, 2}])
+def test_live_result_that_is_not_json_answers_with_error(
+    watched_player, monkeypatch, result
+):
+    client, pid = watched_player
+
+    class LivePage:
+        @live
+        async def compute(page, player):
+            return result
+
+    monkeypatch.setattr(server1, "path2page", lambda path: LivePage)
+
+    with client.websocket_connect(
+        f"{d.ROOT}/ws/{pid.sname}/{pid.uname}/",
+        headers={"origin": "http://testserver"},
+    ) as websocket:
+        websocket.send_json(
+            {
+                "endpoint": "invoke",
+                "future": 7,
+                "payload": {"mname": "compute", "args": [], "kwargs": {}},
+            }
+        )
+
+        assert json.loads(websocket.receive_bytes()) == {
+            "kind": "invoke",
+            "payload": {"data": None, "future": 7, "error": True},
+        }
+        hello(websocket, future=8)
+
+
+def test_queue_entry_that_is_not_json_is_dropped(watched_player, monkeypatch):
+    client, pid = watched_player
+
+    class LivePage:
+        @live
+        async def notify(page, player):
+            q.enqueue(tuple(pid), {"bad": float("nan")})
+            q.enqueue(tuple(pid), {"bad": {1, 2}})
+            q.enqueue(tuple(pid), {"good": 1})
+
+    monkeypatch.setattr(server1, "path2page", lambda path: LivePage)
+
+    with client.websocket_connect(
+        f"{d.ROOT}/ws/{pid.sname}/{pid.uname}/",
+        headers={"origin": "http://testserver"},
+    ) as websocket:
+        websocket.send_json(
+            {
+                "endpoint": "invoke",
+                "future": 7,
+                "payload": {"mname": "notify", "args": [], "kwargs": {}},
+            }
+        )
+
+        received = [json.loads(websocket.receive_bytes()) for _ in range(2)]
+        kinds = sorted(message["kind"] for message in received)
+        queued = next(m for m in received if m["kind"] == "queue")
+
+        assert kinds == ["invoke", "queue"]
+        assert queued["payload"]["entry"] == {"good": 1}
+        hello(websocket, future=8)
+
+
 @pytest.mark.parametrize(
     "cancel_scope", [False, True], ids=["disconnect", "cancel-scope"]
 )

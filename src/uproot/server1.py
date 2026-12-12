@@ -741,6 +741,15 @@ async def show_page_wrapper(
     return response
 
 
+def invoke_message(data: Any, future: Any, error: bool) -> bytes:
+    return json_bytes(
+        {
+            "kind": "invoke",
+            "payload": {"data": data, "future": future, "error": error},
+        }
+    )
+
+
 @router.websocket("/ws/{sname}/{uname}/")
 async def ws(
     websocket: WebSocket,
@@ -768,9 +777,9 @@ async def ws(
         },
     }
 
-    async def send_websocket_message(payload: dict[str, Any]) -> None:
+    async def send_websocket_message(message: bytes) -> None:
         async with send_lock:
-            await websocket.send_bytes(json_bytes(payload))
+            await websocket.send_bytes(message)
 
     async def run_process(result: dict[str, Any]) -> None:
         try:
@@ -915,16 +924,15 @@ async def ws(
                     )
 
         if invoke_respond and "future" in result:
-            await send_websocket_message(
-                {
-                    "kind": "invoke",
-                    "payload": {
-                        "data": invoke_response,
-                        "future": result["future"],
-                        "error": invoke_exception,
-                    },
-                }
-            )
+            try:
+                message = invoke_message(
+                    invoke_response, result["future"], invoke_exception
+                )
+            except (TypeError, ValueError, RecursionError):
+                d.LOGGER.exception("Websocket response is not valid JSON")
+                message = invoke_message(None, result["future"], True)
+
+            await send_websocket_message(message)
 
     for jj in j.PLAYER_JOBS:
         tasks[asyncio.create_task(cast(Any, jj)(**args[jj.__name__]))] = (
@@ -958,23 +966,25 @@ async def ws(
                                 "kind": kind_,
                                 "payload": payload_,
                             } if isinstance(kind_, str) and isinstance(payload_, dict):
-                                await send_websocket_message(
-                                    {
-                                        "kind": kind_,
-                                        "payload": payload_,
-                                        "source": "admin",
-                                    }
-                                )
+                                outgoing = {
+                                    "kind": kind_,
+                                    "payload": payload_,
+                                    "source": "admin",
+                                }
                             case _:
-                                await send_websocket_message(
-                                    {
-                                        "kind": "queue",
-                                        "payload": {
-                                            "u": u_,
-                                            "entry": entry,
-                                        },
-                                    }
-                                )
+                                outgoing = {
+                                    "kind": "queue",
+                                    "payload": {"u": u_, "entry": entry},
+                                }
+
+                        try:
+                            message = json_bytes(outgoing)
+                        except (TypeError, ValueError, RecursionError):
+                            d.LOGGER.exception(
+                                "Dropped queue message that is not valid JSON"
+                            )
+                        else:
+                            await send_websocket_message(message)
                     elif fname == "from_websocket":
                         bg_task = asyncio.create_task(run_process(result))
                         background_tasks.add(bg_task)

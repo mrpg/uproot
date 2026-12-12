@@ -41,6 +41,7 @@ from uproot import archive, i18n
 from uproot.pages import BUILTINS
 from uproot.pages import ENV as PENV
 from uproot.pages import static_context
+from uproot.stable import json_text
 from uproot.storage import Admin, Session, Storage
 
 router = APIRouter(prefix=f"{d.ROOT}/admin/api/v1")
@@ -340,9 +341,11 @@ def create_room_payload(
 
 def api_value(value: Any) -> Any:
     try:
-        return json_value(value)
+        json_text(value)
     except (TypeError, ValueError, RecursionError):
         return data_ops.pipeline_result_display(value)
+
+    return json_value(value)
 
 
 def room_detail(roomname: str) -> dict[str, Any]:
