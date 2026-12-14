@@ -15,7 +15,7 @@
 
 ## Getting started
 
-*uproot* recommends the use of [uv](https://docs.astral.sh/uv/), a fast Python package manager that handles Python installation and the installation of dependencies automatically. See [alternative installation with pip](INSTALLATION-PIP.md) if you prefer traditional tools.
+*uproot* recommends the use of [uv](https://docs.astral.sh/uv/), a fast Python package manager that handles Python installation and the installation of dependencies automatically. See [alternative installation with pip](INSTALLATION_PIP.md) if you prefer traditional tools.
 
 ### 1. Install uv
 
