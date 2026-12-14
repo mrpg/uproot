@@ -53,7 +53,7 @@ dependencies = [
 ]
 
 [tool.uv]
-exclude-newer = "13 hours"
+exclude-newer = "25 hours"
 exclude-newer-package = { appendmuch = false }
 python-preference = "system"
 
