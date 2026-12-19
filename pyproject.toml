@@ -36,7 +36,7 @@ dependencies = [
     "click>=8.4.2,<9",
     "fastapi>=0.164.0,<1",
     # Exact pin for h2corn: small project, needs review of individual releases for bump
-    "h2corn==5.1.0",
+    "h2corn==6.0.0",
     "itsdangerous>=2.2.0,<3",
     "jinja2>=3.1.6,<4",
     "mistune>=3.3.2,<4",
